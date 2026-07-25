@@ -131,14 +131,47 @@ Three days (2025-01-01, 2026-01-01, 2026-07-01) at 600 s → `sample_3day.csv`,
 - **Northwest edge**: a tight lon 36.2–36.6 / lat 27–30 band near Tabuk, mostly
   El Al's `ELY081–088` Far East numbers.
 
-Aircraft-days by band: 10 / 6 on 2025-01-01, 12 / 6 on 2026-01-01, but **1 / 10
-on 2026-07-01**.
+### Are Israeli airliners overflying Saudi Arabia?
 
-**Do not read that last figure as a finding yet.** Two confounds: at 600 s
-spacing a fast crossing can yield a single sample, and single-sample aircraft
-land in the "edge" bucket by construction (several rows show `span 0.0, n=1`);
-and it is one day. It is a lead worth re-running at `--step 30` across all 19
-sample days before anyone characterises it as a routing change.
+Yes. Counting only aircraft tracked past **lon 42°E** — deep in the interior,
+far from any FIR-edge ambiguity:
+
+| Sample day | Deep crossings | Total in FIR |
+|---|---|---|
+| 2025-01-01 | 11 | 16 |
+| 2026-01-01 | 14 | 18 |
+| 2026-07-01 | **1** (cargo only) | 13 |
+
+The January crossings are scheduled service, not one-offs: the same reciprocal
+flight-number pairs appear a year apart — El Al `ELY971/972`, `ELY973/974`,
+Israir `ISR661/662`, `ISR663/664`, Arkia `AIZ603/604`, `AIZ605/606` — entering
+near 38°E on the Jordan border and exiting 49–54°E over the Gulf at FL320–370.
+
+### The 2026-07-01 drop is real, not undersampling
+
+`sample_3day.csv` was first read as a possible artifact. That was wrong: all
+three days used identical 600 s sampling, and the January days resolved their
+aircraft at 5–13 hits each. Re-running 2026-07-01 at **60 s**
+(`d_2026_07.csv`, 201 reports) confirms it — 13 aircraft, 18–23 samples each,
+and still only one deep crossing:
+
+```
+DEEP  ICL101  4X-IAJ  lon 37.5->54.6  lat 22.8-31.2  FL355-410  n=41
+      ELY082  4X-ERA  lon 36.3->37.8  lat 24.5-30.2  FL379-380  n=22
+      ISR912  4X-ABI  lon 36.2->36.6  lat 27.5-30.3  FL348-380  n=23
+```
+
+The passenger flights fly a north–south corridor down **western Saudi Arabia at
+36.2–36.6°E** over the Tabuk region — inland, inside OEJD, but descending the
+western edge rather than crossing east. Only CAL Cargo flew trans-kingdom.
+
+**This is still one day per month.** A NOTAM closure, a schedule change or a
+day-of-week effect could produce that column by itself, and there is a benign
+reading available: `ELY081–088` are the Far East services, which can reach Asia
+down the Red Sea and Gulf of Aden instead — consistent with the very first
+snapshot probed, which caught `ELY087` and `ELY083` over the Arabian Sea at
+59°E and 63°E. Confirm against 2026-05-01 and 2026-06-01 before calling it a
+routing change.
 
 ## Recommendation
 
