@@ -165,13 +165,45 @@ The passenger flights fly a north–south corridor down **western Saudi Arabia a
 36.2–36.6°E** over the Tabuk region — inland, inside OEJD, but descending the
 western edge rather than crossing east. Only CAL Cargo flew trans-kingdom.
 
-**This is still one day per month.** A NOTAM closure, a schedule change or a
-day-of-week effect could produce that column by itself, and there is a benign
-reading available: `ELY081–088` are the Far East services, which can reach Asia
-down the Red Sea and Gulf of Aden instead — consistent with the very first
-snapshot probed, which caught `ELY087` and `ELY083` over the Arabian Sea at
-59°E and 63°E. Confirm against 2026-05-01 and 2026-06-01 before calling it a
-routing change.
+### Coverage control — the confound that had to be excluded
+
+Feeder coverage of this airspace is **not** constant between sample days, so a
+raw month-to-month count is not comparable. `coverage_control.py` counts *all*
+operators inside the polygon over 24 hourly snapshots as a denominator:
+
+| Day | All-operator in FIR | Deep (>42°E) | Israeli deep crossings |
+|---|---|---|---|
+| 2025-01-01 | 1356 | 1060 | **11** |
+| 2026-01-01 | 747 | 615 | **14** |
+| 2026-05-01 | 525 | 425 | 0 |
+| 2026-06-01 | 515 | 385 | 0 |
+| 2026-07-01 | 1348 | 1044 | **1** |
+
+(Denominator is aircraft-per-snapshot instances over 24 hourly samples;
+the Israeli column is distinct aircraft per day at 60 s. The units differ —
+the denominator is a *relative* coverage proxy between days, not a rate.)
+
+Two conclusions:
+
+- **The 2026-05-01 and 2026-06-01 zeros prove little.** Coverage on those days
+  ran ~40% of peak. They are consistent with a routing change but do not
+  establish one.
+- **The 2026-07-01 comparison holds.** Its coverage is within 1% of
+  2025-01-01 (1348 vs 1356 in-FIR; 1044 vs 1060 deep), and against that matched
+  denominator Israeli deep crossings fell **11 → 1**. 2026-01-01 independently
+  shows these flights surface reliably in a thinner feed, registering 14
+  crossings on 60% of the coverage.
+
+So the trans-kingdom passenger corridor is genuinely near-empty on
+2026-07-01 while ordinary traffic through the same airspace is undiminished.
+
+**It remains one day per month.** A NOTAM closure or a schedule change could
+still produce that single column, and a benign reading exists: `ELY081–088` are
+the Far East services, which can reach Asia down the Red Sea and Gulf of Aden
+instead — consistent with the first snapshot probed, which caught `ELY087` and
+`ELY083` over the Arabian Sea at 59°E and 63°E. The remaining months of the
+archive (2025-02 … 2026-04) would settle whether the change is sustained and
+when it began; each costs one `--step 60` run.
 
 ## Recommendation
 
