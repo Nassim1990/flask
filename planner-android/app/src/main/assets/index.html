@@ -1,0 +1,529 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>My Day Planner</title>
+<style>
+  :root{
+    --bg:#0F172A; --surface:#1E293B; --surface2:#273449;
+    --text:#E2E8F0; --muted:#7C8BA1; --accent:#38BDF8;
+    --danger:#F87171;
+  }
+  *{box-sizing:border-box;margin:0;padding:0;font-family:'Segoe UI',system-ui,-apple-system,sans-serif}
+  body{background:var(--bg);color:var(--text);max-width:480px;margin:0 auto;min-height:100vh;
+       padding-bottom:80px}
+  header{padding:18px 16px 8px;display:flex;align-items:center;gap:10px}
+  header h1{font-size:20px;font-weight:600;flex:1}
+  .back{background:var(--surface);border:none;color:var(--text);width:34px;height:34px;
+        border-radius:10px;font-size:16px;cursor:pointer;display:none}
+  main{padding:8px 12px}
+  .hidden{display:none!important}
+  .empty{text-align:center;color:var(--muted);padding:50px 20px;font-size:14px;line-height:1.6}
+
+  /* project cards */
+  .proj{border-radius:16px;overflow:hidden;margin-bottom:12px;cursor:pointer;background:var(--surface)}
+  .proj .thumb{height:110px;background-size:cover;background-position:center;
+               display:flex;align-items:flex-end;padding:10px}
+  .proj .thumb .badge{background:rgba(0,0,0,.55);border-radius:8px;padding:3px 10px;font-size:12px}
+  .proj .body{padding:12px;display:flex;align-items:center;gap:10px;border-top:4px solid}
+  .proj .body b{flex:1;font-size:16px}
+  .proj .counts{font-size:12px;color:var(--muted)}
+
+  /* generic cards */
+  .card{background:var(--surface);border-radius:14px;padding:12px;margin-bottom:8px;cursor:pointer;
+        border-left:4px solid transparent}
+  .card .top{display:flex;align-items:center;gap:10px}
+  .card .grow{flex:1;min-width:0}
+  .card .title{font-weight:600;font-size:15px}
+  .card .sub{font-size:12px;color:var(--accent);margin-top:2px}
+  .card .meta{font-size:12px;color:var(--muted);margin-top:2px}
+  .card.done .title{text-decoration:line-through;color:var(--muted)}
+  .chk{width:22px;height:22px;border-radius:50%;border:2px solid var(--accent);flex-shrink:0;
+       display:flex;align-items:center;justify-content:center;font-size:13px;color:var(--bg);cursor:pointer}
+  .done>.top .chk, .sdone .chk{background:var(--accent)}
+  .del{background:none;border:none;color:var(--muted);font-size:15px;cursor:pointer;padding:4px}
+  .subs{margin-top:8px;border-top:1px solid #31405A;padding-top:6px}
+  .sub-item{display:flex;align-items:center;gap:8px;padding:4px 0 4px 8px;font-size:13px}
+  .sub-item .chk{width:17px;height:17px;font-size:10px}
+  .sub-item.sdone span{text-decoration:line-through;color:var(--muted)}
+  .prog{height:4px;background:var(--surface2);border-radius:2px;margin-top:8px;overflow:hidden}
+  .prog i{display:block;height:100%;background:var(--accent)}
+  .section-h{font-size:13px;font-weight:700;color:var(--muted);margin:16px 2px 8px;
+             display:flex;align-items:center;gap:6px}
+  .pill{font-size:11px;border-radius:10px;padding:2px 8px;color:#082F49;font-weight:700}
+
+  /* calendar */
+  .cal-head{display:flex;align-items:center;margin:6px 2px 10px}
+  .cal-head b{flex:1;font-size:17px}
+  .cal-head button{background:var(--surface);border:none;color:var(--text);width:34px;height:34px;
+                   border-radius:10px;font-size:16px;cursor:pointer}
+  .cal-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:2px;text-align:center}
+  .dow{font-size:11px;color:var(--muted);padding:4px 0}
+  .day{aspect-ratio:1;display:flex;flex-direction:column;align-items:center;justify-content:center;
+       border-radius:50%;cursor:pointer;font-size:14px}
+  .day:hover{background:var(--surface)}
+  .day.sel{background:var(--accent);color:#082F49;font-weight:700}
+  .dots{display:flex;gap:2px;margin-top:2px}
+  .dots i{width:5px;height:5px;border-radius:50%}
+  .day-list h3{font-size:15px;margin:14px 2px 8px}
+
+  /* nav + fab */
+  nav{position:fixed;bottom:0;left:0;right:0;max-width:480px;margin:0 auto;
+      background:var(--surface);display:flex;border-radius:18px 18px 0 0}
+  nav button{flex:1;background:none;border:none;color:var(--muted);padding:11px 0 13px;
+             font-size:11px;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:3px}
+  nav button.on{color:var(--accent)}
+  nav button span{font-size:19px}
+  .fab{position:fixed;bottom:84px;right:calc(50% - 224px);width:56px;height:56px;border-radius:18px;
+       background:var(--accent);color:#082F49;font-size:28px;border:none;cursor:pointer;
+       box-shadow:0 6px 18px rgba(56,189,248,.35)}
+  @media (max-width:500px){.fab{right:18px}}
+
+  /* dialogs */
+  dialog{background:var(--surface);color:var(--text);border:none;border-radius:18px;padding:18px;
+         width:min(92vw,410px);margin:auto;max-height:88vh;overflow-y:auto}
+  dialog::backdrop{background:rgba(0,0,0,.55)}
+  dialog h2{font-size:17px;margin-bottom:12px}
+  .row{display:flex;gap:8px;margin-bottom:10px;flex-wrap:wrap;align-items:center}
+  input,select{background:var(--surface2);border:1px solid #3A4A63;border-radius:10px;color:var(--text);
+    padding:10px;font-size:14px;width:100%}
+  input:focus,select:focus{outline:2px solid var(--accent);border-color:transparent}
+  .half{flex:1;min-width:0}
+  .field-label{font-size:12px;color:var(--muted);margin:6px 2px 2px;width:100%}
+  .swatch{width:34px;height:34px;border-radius:50%;border:3px solid transparent;cursor:pointer}
+  .swatch.on{border-color:#fff}
+  .thumb-pick{width:100%;height:90px;border-radius:12px;background:var(--surface2);border:1.5px dashed #3A4A63;
+              display:flex;align-items:center;justify-content:center;color:var(--muted);font-size:13px;
+              cursor:pointer;background-size:cover;background-position:center}
+  .sub-edit{display:flex;gap:6px;margin-bottom:6px}
+  .sub-edit input{flex:1}
+  .sub-edit button{background:none;border:none;color:var(--danger);cursor:pointer;font-size:15px}
+  .add-sub{background:var(--surface2);border:none;color:var(--accent);border-radius:10px;
+           padding:8px 14px;font-size:13px;cursor:pointer}
+  .actions{display:flex;justify-content:flex-end;gap:8px;margin-top:14px}
+  .btn{border:none;border-radius:10px;padding:10px 18px;font-size:14px;cursor:pointer;font-weight:600}
+  .btn.primary{background:var(--accent);color:#082F49}
+  .btn.ghost{background:none;color:var(--muted)}
+</style>
+</head>
+<body>
+<header>
+  <button class="back" id="backBtn" onclick="closeProject()">‹</button>
+  <h1 id="pageTitle">Projects</h1>
+</header>
+
+<main>
+  <section id="tab-projects"><div id="projList"></div></section>
+  <section id="tab-detail" class="hidden"><div id="detailBody"></div></section>
+  <section id="tab-prod" class="hidden"><div id="prodList"></div></section>
+  <section id="tab-meet" class="hidden"><div id="meetList"></div></section>
+  <section id="tab-cal" class="hidden">
+    <div class="cal-head">
+      <button onclick="moveMonth(-1)">‹</button><b id="calTitle"></b><button onclick="moveMonth(1)">›</button>
+    </div>
+    <div class="cal-grid" id="calGrid"></div>
+    <div class="day-list"><h3 id="dayTitle"></h3><div id="dayItems"></div></div>
+  </section>
+</main>
+
+<button class="fab" onclick="fabTap()">＋</button>
+
+<nav>
+  <button id="nav0" class="on" onclick="setTab(0)"><span>▧</span>Projects</button>
+  <button id="nav1" onclick="setTab(1)"><span>⚒</span>Production</button>
+  <button id="nav2" onclick="setTab(2)"><span>◉</span>Meetings</button>
+  <button id="nav3" onclick="setTab(3)"><span>▦</span>Calendar</button>
+</nav>
+
+<!-- Project editor -->
+<dialog id="dlgProj">
+  <h2 id="pjTitle">New project</h2>
+  <div class="row"><input type="text" id="pjName" placeholder="Project name"></div>
+  <p class="field-label">Thumbnail</p>
+  <div class="thumb-pick" id="pjThumb" onclick="pjFile.click()">Tap to upload image</div>
+  <input type="file" id="pjFile" accept="image/*" hidden>
+  <p class="field-label">Color</p>
+  <div class="row" id="pjColors"></div>
+  <div class="actions">
+    <button class="btn ghost" onclick="dlgProj.close()">Cancel</button>
+    <button class="btn primary" onclick="saveProject()">Save</button>
+  </div>
+</dialog>
+
+<!-- Production editor -->
+<dialog id="dlgProd">
+  <h2 id="pdTitle">New production task</h2>
+  <div class="row"><input type="text" id="pdName" placeholder="What are you creating?"></div>
+  <div class="row"><select id="pdProj"></select></div>
+  <div class="row">
+    <input class="half" type="date" id="pdDate">
+    <input class="half" type="time" id="pdTime">
+  </div>
+  <div class="row"><label style="display:flex;align-items:center;gap:8px;font-size:14px;cursor:pointer">
+    <input type="checkbox" id="pdRemind" style="width:auto"> 🔔 Remind me</label>
+    <input type="number" id="pdOffset" min="0" value="30" style="width:80px" title="minutes before">
+    <span class="field-label" style="width:auto">min before</span>
+  </div>
+  <p class="field-label">Subtasks</p>
+  <div id="pdSubs"></div>
+  <div class="row"><button class="add-sub" onclick="addSubField('')">+ Add subtask</button></div>
+  <div class="actions">
+    <button class="btn ghost" onclick="dlgProd.close()">Cancel</button>
+    <button class="btn primary" onclick="saveProd()">Save</button>
+  </div>
+</dialog>
+
+<!-- Meeting editor -->
+<dialog id="dlgMeet">
+  <h2 id="mtTitle">New meeting</h2>
+  <div class="row"><input type="text" id="mtTopic" placeholder="Topic"></div>
+  <div class="row"><select id="mtProj"></select></div>
+  <div class="row"><input type="text" id="mtPlace" placeholder="Place (or video call link)"></div>
+  <div class="row">
+    <input class="half" type="date" id="mtDate">
+    <input class="half" type="time" id="mtTime">
+  </div>
+  <div class="row">
+    <input type="number" id="mtDur" min="5" step="5" value="60" placeholder="Duration (minutes)">
+    <span class="field-label" style="width:auto">minutes</span>
+  </div>
+  <div class="row"><label style="display:flex;align-items:center;gap:8px;font-size:14px;cursor:pointer">
+    <input type="checkbox" id="mtRemind" style="width:auto"> 🔔 Remind me</label>
+    <input type="number" id="mtOffset" min="0" value="30" style="width:80px" title="minutes before">
+    <span class="field-label" style="width:auto">min before</span>
+  </div>
+  <div class="actions">
+    <button class="btn ghost" onclick="dlgMeet.close()">Cancel</button>
+    <button class="btn primary" onclick="saveMeet()">Save</button>
+  </div>
+</dialog>
+
+<!-- Type chooser -->
+<dialog id="dlgPick">
+  <h2>Add…</h2>
+  <div class="row" style="flex-direction:column;align-items:stretch">
+    <button class="btn primary" onclick="dlgPick.close();openProj()">▧ &nbsp;Project</button>
+    <button class="btn primary" onclick="dlgPick.close();openProd()">⚒ &nbsp;Production task</button>
+    <button class="btn primary" onclick="dlgPick.close();openMeet()">◉ &nbsp;Meeting</button>
+  </div>
+  <div class="actions"><button class="btn ghost" onclick="dlgPick.close()">Cancel</button></div>
+</dialog>
+
+<script>
+const COLORS=["#38BDF8","#F472B6","#4ADE80","#FBBF24","#A78BFA","#FB7185","#2DD4BF","#F97316"];
+let projects=[
+  {id:1,name:"YouTube Channel",color:"#F472B6",img:null},
+  {id:2,name:"Client Website",color:"#4ADE80",img:null},
+];
+let prods=[
+  {id:1,proj:1,title:"Edit episode 12",dt:plusDaysAt(1,14,0),done:false,remind:true,offset:60,
+   subs:[{t:"Cut raw footage",d:true},{t:"Color grade",d:false},{t:"Add captions",d:false},{t:"Export & upload",d:false}]},
+  {id:2,proj:1,title:"Design new thumbnail set",dt:plusDaysAt(3,10,0),done:false,
+   subs:[{t:"Sketch 3 concepts",d:false},{t:"Pick fonts",d:false}]},
+  {id:3,proj:2,title:"Build landing page",dt:plusDaysAt(2,9,0),done:false,
+   subs:[{t:"Hero section",d:true},{t:"Pricing table",d:false},{t:"Mobile pass",d:false}]},
+];
+let meets=[
+  {id:1,proj:2,topic:"Design review with client",place:"Café Aroma, downtown",dt:plusDaysAt(1,11,0),dur:45,remind:true,offset:30},
+  {id:2,proj:1,topic:"Sponsor call",place:"Zoom",dt:plusDaysAt(2,16,30),dur:30},
+];
+let nid=100, tab=0, openProjId=null;
+let editProj=null, editProd=null, editMeet=null, pickedColor=COLORS[0], pickedImg=null;
+
+/* ---------- persistence (localStorage) ---------- */
+const STORE_KEY="mydayplanner.v1";
+(function load(){
+  try{
+    const raw=localStorage.getItem(STORE_KEY); if(!raw)return;
+    const d=JSON.parse(raw);
+    if(Array.isArray(d.projects))projects=d.projects;
+    if(Array.isArray(d.prods))prods=d.prods;
+    if(Array.isArray(d.meets))meets=d.meets;
+    if(typeof d.nid==="number")nid=d.nid;
+  }catch(e){console.warn("load failed",e)}
+})();
+function save(){
+  try{localStorage.setItem(STORE_KEY,JSON.stringify({projects,prods,meets,nid}))}
+  catch(e){console.warn("save failed",e)}
+}
+
+/* ---------- Android back button ---------- */
+window.__androidBack=function(){
+  const open=document.querySelector("dialog[open]");
+  if(open){open.close();return true}
+  if(openProjId){closeProject();return true}
+  if(tab!==0){setTab(0);return true}
+  return false;
+};
+
+function plusDaysAt(days,h,m){const d=new Date();d.setDate(d.getDate()+days);d.setHours(h,m,0,0);return d.getTime()}
+function esc(s){return (s||"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]))}
+function proj(id){return projects.find(p=>p.id===id)}
+function fmtDT(ms){const d=new Date(ms);
+  return d.toLocaleDateString(undefined,{weekday:"short",day:"numeric",month:"short"})+" · "+
+         d.toLocaleTimeString(undefined,{hour:"2-digit",minute:"2-digit",hour12:false})}
+function thumbStyle(p){return p.img?`background-image:url(${p.img})`:
+  `background-image:linear-gradient(135deg,${p.color}55,${p.color}22)`}
+
+/* ---------- tabs ---------- */
+let viewMonth=new Date(); viewMonth.setDate(1);
+let selDate=(()=>{const d=new Date();d.setHours(0,0,0,0);return d})();
+
+function setTab(t){tab=t;openProjId=null;
+  document.getElementById("backBtn").style.display="none";
+  document.getElementById("pageTitle").textContent=["Projects","Production","Meetings","Calendar"][t];
+  ["projects","prod","meet","cal"].forEach((n,i)=>document.getElementById("tab-"+n).classList.toggle("hidden",i!==t));
+  document.getElementById("tab-detail").classList.add("hidden");
+  [0,1,2,3].forEach(i=>document.getElementById("nav"+i).classList.toggle("on",i===t));
+  render();
+}
+function fabTap(){
+  if(tab===0&&!openProjId)openProj();
+  else if(tab===1)openProd();
+  else if(tab===2)openMeet();
+  else document.getElementById("dlgPick").showModal();
+}
+
+/* ---------- rendering ---------- */
+function render(){save();renderProjects();renderProd();renderMeet();renderCal();if(openProjId)renderDetail()}
+
+function stripT(ms){const d=new Date(ms);d.setHours(0,0,0,0);return d.getTime()}
+function moveMonth(d){viewMonth.setMonth(viewMonth.getMonth()+d);renderCal()}
+function pickDay(t){selDate=new Date(t);renderCal()}
+function renderCal(){
+  const y=viewMonth.getFullYear(),m=viewMonth.getMonth();
+  document.getElementById("calTitle").textContent=
+    viewMonth.toLocaleDateString(undefined,{month:"long",year:"numeric"});
+  const all=[...meets.map(x=>({kind:"M",dt:x.dt,proj:x.proj,obj:x})),
+             ...prods.map(x=>({kind:"P",dt:x.dt,proj:x.proj,obj:x}))];
+  const byDay={};
+  all.forEach(e=>{const k=stripT(e.dt);(byDay[k]=byDay[k]||[]).push(e)});
+  let html=["M","T","W","T","F","S","S"].map(d=>`<div class="dow">${d}</div>`).join("");
+  const first=new Date(y,m,1), offset=(first.getDay()+6)%7, days=new Date(y,m+1,0).getDate();
+  for(let i=0;i<offset;i++)html+="<div></div>";
+  for(let d=1;d<=days;d++){
+    const t=new Date(y,m,d).getTime();
+    const sel=t===selDate.getTime()?"sel":"";
+    const dayEvents=byDay[t]||[];
+    const dots=[...new Set(dayEvents.map(e=>proj(e.proj)?.color||"#94A3B8"))].slice(0,3)
+      .map(c=>`<i style="background:${c}"></i>`).join("");
+    html+=`<div class="day ${sel}" onclick="pickDay(${t})">${d}${dots?`<div class="dots">${dots}</div>`:""}</div>`;
+  }
+  document.getElementById("calGrid").innerHTML=html;
+  document.getElementById("dayTitle").textContent=
+    selDate.toLocaleDateString(undefined,{weekday:"long",day:"numeric",month:"long"});
+  const dayList=(byDay[selDate.getTime()]||[]).sort((a,b)=>a.dt-b.dt);
+  document.getElementById("dayItems").innerHTML=dayList.length?dayList.map(e=>
+    e.kind==="M"?meetCard(e.obj):prodCard(e.obj)).join("")
+    :'<div class="empty" style="padding:18px">Nothing planned this day.</div>';
+}
+
+function renderProjects(){
+  const el=document.getElementById("projList");
+  if(!projects.length){el.innerHTML='<div class="empty">No projects yet.<br>Tap ＋ to create one.</div>';return}
+  el.innerHTML=projects.map(p=>{
+    const np=prods.filter(x=>x.proj===p.id), nm=meets.filter(x=>x.proj===p.id);
+    const open=np.filter(x=>!x.done).length;
+    return `<div class="proj" onclick="openProject(${p.id})">
+      <div class="thumb" style="${thumbStyle(p)}">
+        ${p.img?"":`<div class="badge">no thumbnail</div>`}
+      </div>
+      <div class="body" style="border-color:${p.color}">
+        <b>${esc(p.name)}</b>
+        <span class="counts">${open} tasks · ${nm.length} meetings</span>
+        <button class="del" onclick="event.stopPropagation();delProject(${p.id})">🗑</button>
+      </div></div>`}).join("");
+}
+
+function openProject(id){openProjId=id;
+  document.getElementById("tab-projects").classList.add("hidden");
+  document.getElementById("tab-detail").classList.remove("hidden");
+  document.getElementById("backBtn").style.display="block";
+  document.getElementById("pageTitle").textContent=proj(id).name;
+  renderDetail();
+}
+function closeProject(){setTab(0)}
+
+function renderDetail(){
+  const p=proj(openProjId); if(!p)return;
+  const pm=meets.filter(m=>m.proj===p.id).sort((a,b)=>a.dt-b.dt);
+  const pp=prods.filter(x=>x.proj===p.id).sort((a,b)=>(a.done-b.done)||(a.dt-b.dt));
+  document.getElementById("detailBody").innerHTML=`
+    <div class="proj" style="cursor:default"><div class="thumb" style="${thumbStyle(p)};height:130px"></div>
+      <div class="body" style="border-color:${p.color}"><b>${esc(p.name)}</b>
+        <button class="del" onclick="openProj(${p.id})">✎</button></div></div>
+    <div class="section-h">◉ Meetings <span class="pill" style="background:${p.color}">${pm.length}</span></div>
+    ${pm.map(meetCard).join("")||'<div class="empty" style="padding:14px">No meetings.</div>'}
+    <div class="section-h">⚒ Production <span class="pill" style="background:${p.color}">${pp.length}</span></div>
+    ${pp.map(prodCard).join("")||'<div class="empty" style="padding:14px">No production tasks.</div>'}`;
+}
+
+function prodCard(t){
+  const p=proj(t.proj), doneN=t.subs.filter(s=>s.d).length;
+  const pct=t.subs.length?Math.round(doneN/t.subs.length*100):(t.done?100:0);
+  return `<div class="card ${t.done?"done":""}" style="border-left-color:${p?.color||"transparent"}" onclick="openProd(${t.id})">
+    <div class="top">
+      <div class="chk" onclick="event.stopPropagation();toggleProd(${t.id})">${t.done?"✓":""}</div>
+      <div class="grow">
+        <div class="title">${esc(t.title)}</div>
+        <div class="sub">${fmtDT(t.dt)}${t.remind?" &nbsp;🔔 "+(t.offset||0)+"m":""}</div>
+        ${p?`<div class="meta">${esc(p.name)}</div>`:""}
+      </div>
+      <button class="del" onclick="event.stopPropagation();prods=prods.filter(x=>x.id!==${t.id});render()">🗑</button>
+    </div>
+    ${t.subs.length?`<div class="subs">${t.subs.map((s,i)=>`
+      <div class="sub-item ${s.d?"sdone":""}" onclick="event.stopPropagation();toggleSub(${t.id},${i})">
+        <div class="chk">${s.d?"✓":""}</div><span>${esc(s.t)}</span></div>`).join("")}
+      <div class="prog"><i style="width:${pct}%"></i></div></div>`:""}
+  </div>`;
+}
+
+function meetCard(m){
+  const p=proj(m.proj);
+  return `<div class="card" style="border-left-color:${p?.color||"transparent"}" onclick="openMeet(${m.id})">
+    <div class="top"><div class="grow">
+      <div class="title">${esc(m.topic)}</div>
+      <div class="sub">${fmtDT(m.dt)} · ${m.dur} min${m.remind?" &nbsp;🔔 "+(m.offset||0)+"m":""}</div>
+      <div class="meta">📍 ${esc(m.place)}${p?" · "+esc(p.name):""}</div>
+    </div>
+    <button class="del" onclick="event.stopPropagation();meets=meets.filter(x=>x.id!==${m.id});render()">🗑</button>
+    </div></div>`;
+}
+
+function renderProd(){
+  const el=document.getElementById("prodList");
+  const list=[...prods].sort((a,b)=>(a.done-b.done)||(a.dt-b.dt));
+  el.innerHTML=list.length?list.map(prodCard).join("")
+    :'<div class="empty">No production tasks yet.<br>Tap ＋ to add one.</div>';
+}
+function renderMeet(){
+  const el=document.getElementById("meetList");
+  const list=[...meets].sort((a,b)=>a.dt-b.dt);
+  el.innerHTML=list.length?list.map(meetCard).join("")
+    :'<div class="empty">No meetings yet.<br>Tap ＋ to add one.</div>';
+}
+
+/* ---------- toggles ---------- */
+function toggleProd(id){const t=prods.find(x=>x.id===id);t.done=!t.done;
+  if(t.done)t.subs.forEach(s=>s.d=true);render()}
+function toggleSub(id,i){const t=prods.find(x=>x.id===id);t.subs[i].d=!t.subs[i].d;
+  t.done=t.subs.length>0&&t.subs.every(s=>s.d);render()}
+function delProject(id){
+  if(!confirm("Delete this project and everything in it?"))return;
+  projects=projects.filter(p=>p.id!==id);
+  prods=prods.filter(t=>t.proj!==id);
+  meets=meets.filter(m=>m.proj!==id);
+  render();
+}
+
+/* ---------- project editor ---------- */
+const dlgProj=document.getElementById("dlgProj");
+document.getElementById("pjColors").innerHTML=COLORS.map(c=>
+  `<div class="swatch" style="background:${c}" data-c="${c}" onclick="pickColor('${c}')"></div>`).join("");
+document.getElementById("pjFile").addEventListener("change",e=>{
+  const f=e.target.files[0]; if(!f)return;
+  const r=new FileReader();
+  r.onload=()=>{pickedImg=r.result;
+    document.getElementById("pjThumb").style.backgroundImage=`url(${pickedImg})`;
+    document.getElementById("pjThumb").textContent="";};
+  r.readAsDataURL(f);
+});
+function pickColor(c){pickedColor=c;
+  document.querySelectorAll("#pjColors .swatch").forEach(s=>s.classList.toggle("on",s.dataset.c===c))}
+function openProj(id){
+  editProj=id?proj(id):null;
+  document.getElementById("pjTitle").textContent=editProj?"Edit project":"New project";
+  document.getElementById("pjName").value=editProj?.name||"";
+  pickedImg=editProj?.img||null;
+  const th=document.getElementById("pjThumb");
+  th.style.backgroundImage=pickedImg?`url(${pickedImg})`:"none";
+  th.textContent=pickedImg?"":"Tap to upload image";
+  pickColor(editProj?.color||COLORS[0]);
+  dlgProj.showModal();
+}
+function saveProject(){
+  const name=document.getElementById("pjName").value.trim(); if(!name)return;
+  if(editProj){editProj.name=name;editProj.color=pickedColor;editProj.img=pickedImg}
+  else projects.push({id:nid++,name,color:pickedColor,img:pickedImg});
+  dlgProj.close();
+  if(openProjId)document.getElementById("pageTitle").textContent=proj(openProjId).name;
+  render();
+}
+
+/* ---------- production editor ---------- */
+const dlgProd=document.getElementById("dlgProd");
+function projOptions(sel){return projects.map(p=>
+  `<option value="${p.id}" ${p.id===sel?"selected":""}>${esc(p.name)}</option>`).join("")}
+function addSubField(text,done){
+  const div=document.createElement("div");div.className="sub-edit";
+  div.innerHTML=`<input type="text" placeholder="Subtask" value="${esc(text)}" data-done="${done?1:0}">
+    <button onclick="this.parentElement.remove()">✕</button>`;
+  document.getElementById("pdSubs").appendChild(div);
+}
+function openProd(id){
+  if(!projects.length){alert("Create a project first.");return}
+  editProd=id?prods.find(x=>x.id===id):null;
+  document.getElementById("pdTitle").textContent=editProd?"Edit production task":"New production task";
+  document.getElementById("pdName").value=editProd?.title||"";
+  document.getElementById("pdProj").innerHTML=projOptions(editProd?.proj??openProjId??projects[0].id);
+  const d=editProd?new Date(editProd.dt):new Date(Date.now()+864e5);
+  document.getElementById("pdDate").value=d.toISOString().slice(0,10);
+  document.getElementById("pdTime").value=editProd?
+    String(d.getHours()).padStart(2,"0")+":"+String(d.getMinutes()).padStart(2,"0"):"10:00";
+  document.getElementById("pdRemind").checked=!!editProd?.remind;
+  document.getElementById("pdOffset").value=editProd?.offset??30;
+  document.getElementById("pdSubs").innerHTML="";
+  (editProd?.subs||[]).forEach(s=>addSubField(s.t,s.d));
+  dlgProd.showModal();
+}
+function saveProd(){
+  const title=document.getElementById("pdName").value.trim(); if(!title)return;
+  const subs=[...document.querySelectorAll("#pdSubs input")]
+    .map(i=>({t:i.value.trim(),d:i.dataset.done==="1"})).filter(s=>s.t);
+  const dt=new Date(document.getElementById("pdDate").value+"T"+
+                    (document.getElementById("pdTime").value||"10:00")).getTime();
+  const projId=+document.getElementById("pdProj").value;
+  const remind=document.getElementById("pdRemind").checked;
+  const offset=+document.getElementById("pdOffset").value||0;
+  if(editProd)Object.assign(editProd,{title,subs,dt,proj:projId,remind,offset});
+  else prods.push({id:nid++,proj:projId,title,dt,subs,done:false,remind,offset});
+  dlgProd.close();render();
+}
+
+/* ---------- meeting editor ---------- */
+const dlgMeet=document.getElementById("dlgMeet");
+function openMeet(id){
+  if(!projects.length){alert("Create a project first.");return}
+  editMeet=id?meets.find(x=>x.id===id):null;
+  document.getElementById("mtTitle").textContent=editMeet?"Edit meeting":"New meeting";
+  document.getElementById("mtTopic").value=editMeet?.topic||"";
+  document.getElementById("mtPlace").value=editMeet?.place||"";
+  document.getElementById("mtProj").innerHTML=projOptions(editMeet?.proj??openProjId??projects[0].id);
+  const d=editMeet?new Date(editMeet.dt):new Date(Date.now()+864e5);
+  document.getElementById("mtDate").value=d.toISOString().slice(0,10);
+  document.getElementById("mtTime").value=editMeet?
+    String(d.getHours()).padStart(2,"0")+":"+String(d.getMinutes()).padStart(2,"0"):"11:00";
+  document.getElementById("mtDur").value=editMeet?.dur||60;
+  document.getElementById("mtRemind").checked=!!editMeet?.remind;
+  document.getElementById("mtOffset").value=editMeet?.offset??30;
+  dlgMeet.showModal();
+}
+function saveMeet(){
+  const topic=document.getElementById("mtTopic").value.trim(); if(!topic)return;
+  const dt=new Date(document.getElementById("mtDate").value+"T"+
+                    (document.getElementById("mtTime").value||"11:00")).getTime();
+  const obj={topic,place:document.getElementById("mtPlace").value.trim(),
+             proj:+document.getElementById("mtProj").value,dt,
+             dur:+document.getElementById("mtDur").value||60,
+             remind:document.getElementById("mtRemind").checked,
+             offset:+document.getElementById("mtOffset").value||0};
+  if(editMeet)Object.assign(editMeet,obj);
+  else meets.push(Object.assign({id:nid++},obj));
+  dlgMeet.close();render();
+}
+
+render();
+</script>
+</body>
+</html>

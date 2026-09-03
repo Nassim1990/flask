@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- calendar body -->
+    <path android:fillColor="#1E293B"
+        android:pathData="M30,34 h48 a6,6 0 0 1 6,6 v34 a6,6 0 0 1 -6,6 h-48 a6,6 0 0 1 -6,-6 v-34 a6,6 0 0 1 6,-6 z"/>
+    <!-- header bar -->
+    <path android:fillColor="#38BDF8"
+        android:pathData="M30,34 h48 a6,6 0 0 1 6,6 v8 h-60 v-8 a6,6 0 0 1 6,-6 z"/>
+    <!-- rings -->
+    <path android:fillColor="#E2E8F0"
+        android:pathData="M40,28 h4 v12 h-4 z M64,28 h4 v12 h-4 z"/>
+    <!-- check mark -->
+    <path android:strokeColor="#38BDF8" android:strokeWidth="5" android:strokeLineCap="round"
+        android:strokeLineJoin="round" android:fillColor="#00000000"
+        android:pathData="M44,62 l7,7 l14,-14"/>
+</vector>
